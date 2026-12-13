@@ -224,6 +224,7 @@ export const linkCollectionConfig = async (
             sortOrder: masterConfig.sortOrder,
             customPoster: masterConfig.customPoster,
             useTmdbFranchisePoster: masterConfig.useTmdbFranchisePoster,
+            useMediuxFranchisePoster: masterConfig.useMediuxFranchisePoster,
             franchiseMinimumItems: masterConfig.franchiseMinimumItems,
             franchiseCountReleasedOnly: masterConfig.franchiseCountReleasedOnly,
             hideIndividualItems: masterConfig.hideIndividualItems,

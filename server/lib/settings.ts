@@ -269,6 +269,7 @@ export interface CollectionConfig {
   readonly autoPoster?: boolean; // Auto-generate poster during sync (only available for Overseerr user collections)
   readonly autoPosterTemplate?: number | null; // Template ID for auto-generated posters (null for default template)
   readonly useTmdbFranchisePoster?: boolean; // Use TMDB franchise poster instead of auto-generated poster (only for TMDB auto_franchise collections)
+  readonly useMediuxFranchisePoster?: boolean; // Try a MediUX collection poster first (only for TMDB auto_franchise collections)
   readonly hideIndividualItems?: boolean; // Hide individual items, show collection (collectionMode = 1, supported for Coming Soon and TMDB auto_franchise collections)
   // Wallpaper, summary, and theme settings
   readonly customWallpaper?: string | Record<string, string>; // Path to custom wallpaper (art) image file, or per-library wallpaper mapping
@@ -543,6 +544,19 @@ export interface MDBListSettings {
   apiKey?: string;
 }
 
+export interface MediuxPinnedSet {
+  type: 'set' | 'boxset';
+  id: number;
+}
+
+export interface MediuxSettings {
+  // Creator username slugs (mediux.io/users/<slug>), highest priority first
+  preferredUsers: string[];
+  excludedUsers: string[];
+  // Pinned sets and boxsets, highest priority first; they win over excludedUsers
+  pinnedSets: MediuxPinnedSet[];
+}
+
 export interface MyAnimeListSettings {
   apiKey?: string;
 }
@@ -780,8 +794,10 @@ interface JobSettings {
   schedule: string;
 }
 
+export type BasePosterSource = 'tmdb' | 'plex' | 'local' | 'mediux';
+
 export interface OverlaySettings {
-  defaultPosterSource: 'tmdb' | 'plex' | 'local';
+  defaultPosterSource: BasePosterSource;
   initialSetupComplete: boolean;
   posterizarrIntegrationEnabled?: boolean;
   watchProviderRegion?: string;
@@ -816,6 +832,7 @@ interface AllSettings {
   serviceUser: ServiceUserSettings;
   trakt: TraktSettings;
   mdblist: MDBListSettings;
+  mediux: MediuxSettings;
   radarr: RadarrSettings[];
   sonarr: SonarrSettings[];
   public: PublicSettings;
@@ -969,6 +986,11 @@ class Settings {
       },
       trakt: {},
       mdblist: {},
+      mediux: {
+        preferredUsers: [],
+        excludedUsers: [],
+        pinnedSets: [],
+      },
       radarr: [],
       sonarr: [],
       public: {
@@ -1328,6 +1350,14 @@ class Settings {
 
   set mdblist(data: MDBListSettings) {
     this.data.mdblist = data;
+  }
+
+  get mediux(): MediuxSettings {
+    return this.data.mediux;
+  }
+
+  set mediux(data: MediuxSettings) {
+    this.data.mediux = data;
   }
 
   get overseerr(): OverseerrSettings {

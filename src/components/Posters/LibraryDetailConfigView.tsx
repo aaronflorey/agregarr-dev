@@ -39,6 +39,7 @@ import {
   normalizeOverlaySyncTargets,
   type OverlayArtworkTarget,
 } from '@server/lib/overlays/overlayTargets';
+import type { BasePosterSource } from '@server/lib/settings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import useSWR, { mutate } from 'swr';
@@ -448,7 +449,7 @@ const LibraryDetailConfigView: React.FC<LibraryDetailConfigViewProps> = ({
   );
 
   const { data: overlaySettings } = useSWR<{
-    defaultPosterSource: 'tmdb' | 'plex' | 'local';
+    defaultPosterSource: BasePosterSource;
   }>(isOpen ? '/api/v1/overlay-settings' : null);
 
   // Initialize enabled overlays and language from config
@@ -1102,8 +1103,9 @@ const LibraryDetailConfigView: React.FC<LibraryDetailConfigViewProps> = ({
             </div>
           )}
 
-          {/* TMDB Language Setting - Footer Area - Only show if TMDB is the poster source */}
-          {overlaySettings?.defaultPosterSource === 'tmdb' && (
+          {/* TMDB Language Setting - Footer Area - Only show if TMDB is the poster source or MediUX's fallback */}
+          {(overlaySettings?.defaultPosterSource === 'tmdb' ||
+            overlaySettings?.defaultPosterSource === 'mediux') && (
             <div className="mt-4 border-t border-stone-700 pt-4">
               <div className="flex items-center gap-4">
                 <label

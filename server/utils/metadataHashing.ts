@@ -371,6 +371,8 @@ export function calculateOverlayInputHash(config: {
   mappedIconMappings?: Record<string, IconMapping[]>;
   renderOptions?: Record<string, unknown>;
   elementVectors?: ElementVector[][];
+  // Settings that choose the base poster itself (e.g. MediUX priorities); a change re-picks the poster
+  basePosterSelection?: unknown;
 }): string {
   // Extract only the context fields that are actually used
   const relevantContext: Record<string, unknown> = {};
@@ -389,6 +391,9 @@ export function calculateOverlayInputHash(config: {
   }
   if (config.renderOptions) {
     input.renderOptions = config.renderOptions;
+  }
+  if (config.basePosterSelection !== undefined) {
+    input.basePosterSelection = config.basePosterSelection;
   }
   if (usesRenderEffects(config.templateData)) {
     input.renderEffectsVersion = RENDER_EFFECTS_VERSION;

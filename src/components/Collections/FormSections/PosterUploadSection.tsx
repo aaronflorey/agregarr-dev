@@ -26,6 +26,9 @@ const messages = defineMessages({
   useTmdbFranchisePoster: 'Use TMDB Franchise Poster',
   useTmdbFranchisePosterHelp:
     'Use the official TMDB franchise poster instead of auto-generating. This setting overrules the above auto-poster option if a collection poster is available from TMDB.',
+  useMediuxFranchisePoster: 'Use MediUX Collection Poster',
+  useMediuxFranchisePosterHelp:
+    'Use a MediUX collection poster, chosen by your MediUX settings under Settings → Sources. Takes priority over the TMDB franchise poster and auto-generated posters when MediUX has one.',
   hideIndividualItems: 'Hide Individual Items in Collection',
   hideIndividualItemsHelp:
     'Hide individual items from the Library tab and show only the collection. If an item appears in another collection it may still be visible there.',
@@ -321,6 +324,34 @@ const PosterUploadSection = ({
         ((values.type === 'tmdb' && values.subtype === 'auto_franchise') ||
           values.type === 'comingsoon') && (
           <>
+            {values.type === 'tmdb' && values.subtype === 'auto_franchise' && (
+              <div className="mb-6">
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="useMediuxFranchisePoster"
+                    checked={values.useMediuxFranchisePoster ?? false}
+                    onChange={(e) =>
+                      setFieldValue(
+                        'useMediuxFranchisePoster',
+                        e.target.checked
+                      )
+                    }
+                    className="form-checkbox"
+                  />
+                  <label
+                    htmlFor="useMediuxFranchisePoster"
+                    className="ml-2 text-sm text-gray-300"
+                  >
+                    {intl.formatMessage(messages.useMediuxFranchisePoster)}
+                  </label>
+                </div>
+                <div className="label-tip">
+                  {intl.formatMessage(messages.useMediuxFranchisePosterHelp)}
+                </div>
+              </div>
+            )}
+
             {values.type === 'tmdb' && values.subtype === 'auto_franchise' && (
               <div className="mb-6">
                 <div className="flex items-center">

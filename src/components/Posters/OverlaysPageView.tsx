@@ -16,6 +16,7 @@ import type {
   OverlayTemplateData,
   OverlayTemplateType,
 } from '@server/entity/OverlayTemplate';
+import type { BasePosterSource } from '@server/lib/settings';
 import axios from 'axios';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -188,7 +189,7 @@ const OverlaysPageView: React.FC = () => {
 
   // Fetch overlay settings
   const { data: overlaySettings, mutate: mutateSettings } = useSWR<{
-    defaultPosterSource: 'tmdb' | 'plex' | 'local';
+    defaultPosterSource: BasePosterSource;
     initialSetupComplete: boolean;
     jpegQuality: number;
     posterizarrIntegrationEnabled: boolean;

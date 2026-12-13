@@ -1,3 +1,4 @@
+import type { BasePosterSource } from '@server/lib/settings';
 export type PlexContinueAction = 'confirm' | 'save';
 
 export function getPlexContinueAction({
@@ -5,7 +6,7 @@ export function getPlexContinueAction({
   selectedSource,
 }: {
   isInitialSetup: boolean;
-  selectedSource: 'tmdb' | 'plex' | 'local';
+  selectedSource: BasePosterSource;
 }): PlexContinueAction {
   return isInitialSetup && selectedSource === 'plex' ? 'confirm' : 'save';
 }

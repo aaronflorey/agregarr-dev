@@ -24,9 +24,12 @@ import { runHealthChecks } from '@server/lib/healthcheck';
 import { getYoutubeCookiesState } from '@server/lib/placeholders/youtubeCookies';
 // ImageProxy removed - not needed for collections-only app
 // Plex scanner import removed - not needed for collections-only app
+import { toMediuxUserKey } from '@server/constants/mediux';
 import type {
   JobId,
   MainSettings,
+  MediuxPinnedSet,
+  MediuxSettings,
   WatchlistSyncSettings,
 } from '@server/lib/settings';
 import { getSettings, normalizeCloudflareSolvers } from '@server/lib/settings';
@@ -1103,6 +1106,49 @@ settingsRoutes.post('/mdblist/test', async (req, res, next) => {
       message,
     });
   }
+});
+
+settingsRoutes.get('/mediux', (_req, res) => {
+  res.status(200).json(getSettings().mediux);
+});
+
+settingsRoutes.post('/mediux', (req, res, next) => {
+  const settings = getSettings();
+  const body = req.body as Partial<MediuxSettings>;
+
+  const toKeys = (values: string[] | undefined, field: string) => {
+    const keys: string[] = [];
+    for (const value of values ?? []) {
+      const key = toMediuxUserKey(value);
+      if (!key) {
+        throw new Error(`'${value}' in ${field} isn't a MediUX username`);
+      }
+      if (!keys.includes(key)) keys.push(key);
+    }
+    return keys;
+  };
+
+  try {
+    const pinnedSets: MediuxPinnedSet[] = [];
+    for (const pinned of body.pinnedSets ?? []) {
+      if (
+        !pinnedSets.some((p) => p.type === pinned.type && p.id === pinned.id)
+      ) {
+        pinnedSets.push({ type: pinned.type, id: pinned.id });
+      }
+    }
+
+    settings.mediux = {
+      preferredUsers: toKeys(body.preferredUsers, 'preferred users'),
+      excludedUsers: toKeys(body.excludedUsers, 'excluded users'),
+      pinnedSets,
+    };
+  } catch (e) {
+    return next({ status: 400, message: e.message });
+  }
+  settings.save();
+
+  return res.status(200).json(settings.mediux);
 });
 
 settingsRoutes.get('/overseerr', (_req, res) => {

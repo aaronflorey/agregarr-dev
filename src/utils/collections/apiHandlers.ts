@@ -435,6 +435,9 @@ export const saveIndividualConfigs = async (
         ...(collectionConfig.useTmdbFranchisePoster !== undefined && {
           useTmdbFranchisePoster: collectionConfig.useTmdbFranchisePoster,
         }),
+        ...(collectionConfig.useMediuxFranchisePoster !== undefined && {
+          useMediuxFranchisePoster: collectionConfig.useMediuxFranchisePoster,
+        }),
         ...(collectionConfig.franchiseMinimumItems !== undefined && {
           franchiseMinimumItems: collectionConfig.franchiseMinimumItems,
         }),

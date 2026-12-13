@@ -3737,6 +3737,10 @@ class OverlayLibraryService {
         mappedIconMappings,
         elementVectors,
         renderOptions,
+        basePosterSelection:
+          getSettings().overlays?.defaultPosterSource === 'mediux'
+            ? getSettings().mediux
+            : undefined,
       });
 
       // Debug logging for hash comparison

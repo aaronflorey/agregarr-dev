@@ -477,6 +477,7 @@ export interface CollectionFormConfig {
   readonly autoPoster?: boolean; // Auto-generate poster during sync (only available for Overseerr user collections)
   readonly autoPosterTemplate?: number | null; // Template ID for auto-generated posters (null for default template)
   readonly useTmdbFranchisePoster?: boolean; // Use TMDB franchise poster instead of auto-generated poster (only for TMDB auto_franchise collections)
+  readonly useMediuxFranchisePoster?: boolean; // Try a MediUX collection poster first (only for TMDB auto_franchise collections)
   readonly hideIndividualItems?: boolean; // Hide individual items, show collection (collectionMode = 1, supported for Coming Soon and TMDB auto_franchise collections)
   // Wallpaper, summary, and theme settings
   readonly customWallpaper?: string | Record<string, string>; // Path to custom wallpaper (art) image file, or per-library wallpaper mapping
@@ -711,6 +712,7 @@ export interface CollectionConfigCreateRequest {
   readonly autoPoster?: boolean; // Auto-generate poster during sync (only available for Overseerr user collections)
   readonly autoPosterTemplate?: number | null; // Template ID for auto-generated posters (null for default template)
   readonly useTmdbFranchisePoster?: boolean; // Use TMDB franchise poster instead of auto-generated poster (only for TMDB auto_franchise collections)
+  readonly useMediuxFranchisePoster?: boolean; // Try a MediUX collection poster first (only for TMDB auto_franchise collections)
   readonly hideIndividualItems?: boolean; // Hide individual items, show collection (collectionMode = 1, supported for Coming Soon and TMDB auto_franchise collections)
   // Wallpaper, summary, and theme settings
   readonly customWallpaper?: string | Record<string, string>; // Path to custom wallpaper (art) image file, or per-library wallpaper mapping
@@ -852,6 +854,7 @@ export const toCollectionCreateRequest = (
     useSeparator: config.useSeparator,
     separatorTitle: config.separatorTitle,
     useTmdbFranchisePoster: config.useTmdbFranchisePoster,
+    useMediuxFranchisePoster: config.useMediuxFranchisePoster,
     hideIndividualItems: config.hideIndividualItems,
     // Wallpaper, summary, and theme settings
     customWallpaper: config.customWallpaper,

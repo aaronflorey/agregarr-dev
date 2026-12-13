@@ -1,6 +1,7 @@
 import { getRepository } from '@server/datasource';
 import { CollectionMetadata } from '@server/entity/CollectionMetadata';
 import { MediaItemMetadata } from '@server/entity/MediaItemMetadata';
+import type { BasePosterSource } from '@server/lib/settings';
 import logger from '@server/logger';
 import { In, IsNull, Not } from 'typeorm';
 
@@ -350,7 +351,7 @@ class MetadataTrackingService {
     overlayInputHash: string,
     ourOverlayPosterUrl: string,
     basePosterInfo: {
-      basePosterSource: 'tmdb' | 'plex' | 'local';
+      basePosterSource: BasePosterSource;
       originalPlexPosterUrl: string;
       basePosterFilename: string;
       localPosterModifiedTime?: number | null;
@@ -404,7 +405,7 @@ class MetadataTrackingService {
     itemRatingKey: string,
     libraryKey: string,
     basePosterInfo: {
-      basePosterSource: 'tmdb' | 'plex' | 'local';
+      basePosterSource: BasePosterSource;
       originalPlexPosterUrl: string;
       basePosterFilename: string;
       localPosterModifiedTime?: number | null;

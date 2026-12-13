@@ -1,6 +1,8 @@
 import type PlexAPI from '@server/api/plexapi';
 import type { PlexLibraryItem } from '@server/api/plexapi';
 import { resolvePlexPosterDownloadPath } from '@server/lib/collections/plex/posterSelection';
+import { findMediuxPosterUrl } from '@server/lib/mediuxPosters';
+import type { BasePosterSource } from '@server/lib/settings';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { isWebpBuffer } from '@server/utils/imageFormat';
@@ -35,27 +37,34 @@ function extractTmdbId(item: PlexLibraryItem): number | undefined {
 export function resolveBasePosterSource(
   item: PlexLibraryItem,
   settings: ReturnType<typeof getSettings>
-): 'tmdb' | 'plex' | 'local' {
+): BasePosterSource {
   return resolveBasePosterSourceWithTrail(item, settings).source;
 }
 
 export function resolveBasePosterSourceWithTrail(
   item: PlexLibraryItem,
   settings: ReturnType<typeof getSettings>
-): { source: 'tmdb' | 'plex' | 'local'; tried: string[] } {
+): { source: BasePosterSource; tried: string[] } {
   if (item.type === 'season' || item.type === 'episode') {
     return { source: 'plex', tried: [] };
   }
 
   const source = settings.overlays?.defaultPosterSource || 'tmdb';
 
-  if (source === 'tmdb' && !extractTmdbId(item)) {
+  if ((source === 'tmdb' || source === 'mediux') && !extractTmdbId(item)) {
     logger.debug('No TMDB ID found, falling back to Plex poster', {
       label: 'PlexBasePosterManager',
       itemTitle: item.title,
       ratingKey: item.ratingKey,
     });
-    return { source: 'plex', tried: ['TMDB (item has no TMDB id)'] };
+    return {
+      source: 'plex',
+      tried: [
+        source === 'mediux'
+          ? 'MediUX (item has no TMDB id)'
+          : 'TMDB (item has no TMDB id)',
+      ],
+    };
   }
 
   return { source, tried: [] };
@@ -447,7 +456,7 @@ class PlexBasePosterManager {
     plexApi: PlexAPI,
     ratingKey: string,
     metadata: {
-      basePosterSource?: 'tmdb' | 'plex' | 'local';
+      basePosterSource?: BasePosterSource;
       originalPlexPosterUrl?: string;
       ourOverlayPosterUrl?: string;
     }
@@ -876,9 +885,9 @@ class PlexBasePosterManager {
     libraryId: string,
     libraryName: string,
     configuredLibraryType: 'movie' | 'show',
-    posterSource: 'tmdb' | 'plex' | 'local',
+    posterSource: BasePosterSource,
     metadata: {
-      basePosterSource?: 'tmdb' | 'plex' | 'local';
+      basePosterSource?: BasePosterSource;
       originalPlexPosterUrl?: string;
       ourOverlayPosterUrl?: string;
       basePosterFilename?: string;
@@ -970,6 +979,35 @@ class PlexBasePosterManager {
       );
 
       // Fall through to TMDB logic below (change posterSource temporarily)
+      posterSource = 'tmdb';
+    }
+
+    if (posterSource === 'mediux') {
+      // ===== MEDIUX SOURCE =====
+      const resolvedTmdbId = this.resolveTmdbId(tmdbId, item);
+      const posterUrl = resolvedTmdbId
+        ? await findMediuxPosterUrl(
+            { kind: mediaType, tmdbId: resolvedTmdbId },
+            getSettings().mediux
+          )
+        : undefined;
+
+      if (posterUrl) {
+        return this.getRemoteBasePoster(posterUrl, libraryId, item, metadata);
+      }
+
+      // Confirmed absence - a lookup error throws above instead, so a MediUX outage can't flip posters to TMDB
+      logger.info('No MediUX poster found, falling back to TMDB', {
+        label: 'PlexBasePosterManager',
+        itemTitle: item.title,
+        ratingKey: item.ratingKey,
+        tmdbId: resolvedTmdbId,
+      });
+      tried.push(
+        resolvedTmdbId
+          ? 'MediUX (no matching poster on MediUX)'
+          : 'MediUX (item has no TMDB id)'
+      );
       posterSource = 'tmdb';
     }
 
@@ -1325,44 +1363,59 @@ class PlexBasePosterManager {
         );
       }
 
-      // Check if TMDB URL changed (for deduplication)
-      const tmdbUrlChanged = metadata.originalPlexPosterUrl !== posterUrl;
-
-      // Try to get from cache first (7-day TTL)
-      let posterBuffer = await this.getTmdbCachedPoster(posterUrl);
-
-      if (posterBuffer) {
-        logger.debug('Using cached TMDB poster', {
-          label: 'PlexBasePosterManager',
-          libraryId,
-          ratingKey: item.ratingKey,
-          tmdbUrl: posterUrl,
-          urlChanged: tmdbUrlChanged,
-        });
-      } else {
-        // Cache miss - download from TMDB
-        logger.info('Downloading TMDB poster (cache miss)', {
-          label: 'PlexBasePosterManager',
-          libraryId,
-          ratingKey: item.ratingKey,
-          tmdbUrl: posterUrl,
-          urlChanged: tmdbUrlChanged,
-        });
-
-        posterBuffer = await this.downloadFromTMDB(posterUrl);
-
-        // Store in cache for future use
-        await this.storeTmdbCachedPoster(posterUrl, posterBuffer);
-      }
-
-      return {
-        posterBuffer,
-        basePosterChanged: tmdbUrlChanged, // Only changed if URL is different
-        sourceUrl: posterUrl,
-        filename: this.getTmdbCacheFilename(posterUrl), // Now we cache TMDB posters
-        fileModTime: undefined,
-      };
+      return this.getRemoteBasePoster(posterUrl, libraryId, item, metadata);
     }
+  }
+
+  /**
+   * Fetches a TMDB or MediUX poster through the shared remote poster cache.
+   * Image URLs are content-addressed, so a different URL means a different base poster.
+   */
+  private async getRemoteBasePoster(
+    posterUrl: string,
+    libraryId: string,
+    item: PlexLibraryItem,
+    metadata: { originalPlexPosterUrl?: string }
+  ): Promise<{
+    posterBuffer: Buffer;
+    basePosterChanged: boolean;
+    sourceUrl: string;
+    filename: string;
+    fileModTime?: number | null;
+  }> {
+    const urlChanged = metadata.originalPlexPosterUrl !== posterUrl;
+
+    // Try to get from cache first (7-day TTL)
+    let posterBuffer = await this.getTmdbCachedPoster(posterUrl);
+
+    if (posterBuffer) {
+      logger.debug('Using cached remote poster', {
+        label: 'PlexBasePosterManager',
+        libraryId,
+        ratingKey: item.ratingKey,
+        posterUrl,
+        urlChanged,
+      });
+    } else {
+      logger.info('Downloading remote poster (cache miss)', {
+        label: 'PlexBasePosterManager',
+        libraryId,
+        ratingKey: item.ratingKey,
+        posterUrl,
+        urlChanged,
+      });
+
+      posterBuffer = await this.downloadFromTMDB(posterUrl);
+      await this.storeTmdbCachedPoster(posterUrl, posterBuffer);
+    }
+
+    return {
+      posterBuffer,
+      basePosterChanged: urlChanged,
+      sourceUrl: posterUrl,
+      filename: this.getTmdbCacheFilename(posterUrl),
+      fileModTime: undefined,
+    };
   }
 
   /**

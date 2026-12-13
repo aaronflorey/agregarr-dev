@@ -84,6 +84,7 @@ const portableFields = [
   'applyOverlaysDuringSync',
   'autoPoster',
   'useTmdbFranchisePoster',
+  'useMediuxFranchisePoster',
   'customSummary',
   'enableCustomWallpaper',
   'enableCustomSummary',

@@ -2328,6 +2328,8 @@ const CollectionFormConfigForm = ({
             (config as CollectionFormConfig).autoPosterTemplate ?? null,
           useTmdbFranchisePoster:
             (config as CollectionFormConfig).useTmdbFranchisePoster ?? false,
+          useMediuxFranchisePoster:
+            (config as CollectionFormConfig).useMediuxFranchisePoster ?? false,
           hideIndividualItems:
             (config as CollectionFormConfig).hideIndividualItems ?? false,
           showUnwatchedOnly:
@@ -2903,6 +2905,7 @@ const CollectionFormConfigForm = ({
             autoPoster: values.autoPoster,
             autoPosterTemplate: values.autoPosterTemplate,
             useTmdbFranchisePoster: values.useTmdbFranchisePoster,
+            useMediuxFranchisePoster: values.useMediuxFranchisePoster,
             hideIndividualItems: values.hideIndividualItems,
             showUnwatchedOnly: values.showUnwatchedOnly,
             filterUnwatched: values.filterUnwatched,

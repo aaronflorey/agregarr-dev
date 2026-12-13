@@ -12,6 +12,7 @@ import {
   normalizeOverlaySyncTargets,
   type OverlayArtworkTarget,
 } from '@server/lib/overlays/overlayTargets';
+import type { BasePosterSource } from '@server/lib/settings';
 import axios from 'axios';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -415,7 +416,7 @@ const LibraryConfigView: React.FC = () => {
 
   // Fetch overlay settings to get poster source
   const { data: overlaySettings } = useSWR<{
-    defaultPosterSource: 'tmdb' | 'plex';
+    defaultPosterSource: BasePosterSource;
     initialSetupComplete: boolean;
   }>('/api/v1/overlay-settings');
 

@@ -1,3 +1,4 @@
+import type { BasePosterSource } from '@server/lib/settings';
 import {
   Column,
   CreateDateColumn,
@@ -42,7 +43,7 @@ export class MediaItemMetadata {
 
   // === BASE POSTER TRACKING ===
   @Column({ type: 'varchar', length: 10, nullable: true })
-  public basePosterSource?: 'tmdb' | 'plex' | 'local';
+  public basePosterSource?: BasePosterSource;
 
   @Column({ type: 'varchar', nullable: true })
   public originalPlexPosterUrl?: string;

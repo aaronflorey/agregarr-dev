@@ -1,5 +1,6 @@
 import Button from '@app/components/Common/Button';
 import Modal from '@app/components/Common/Modal';
+import type { BasePosterSource } from '@server/lib/settings';
 import { useEffect, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { useToasts } from 'react-toast-notifications';
@@ -10,6 +11,8 @@ const messages = defineMessages({
     'This will reset ALL posters in "{libraryName}" to their base versions (without overlays). The poster source setting ({posterSource}) will be respected.',
   tmdbSource: 'TMDB',
   plexSource: 'Plex',
+  localSource: 'Local',
+  mediuxSource: 'MediUX',
   warning:
     'This operation cannot be undone. All overlay-modified posters in this library will be replaced.',
   confirm: 'Reset All Posters',
@@ -32,7 +35,7 @@ interface PosterResetModalProps {
   onComplete: () => void;
   libraryId: string;
   libraryName: string;
-  posterSource: 'tmdb' | 'plex';
+  posterSource: BasePosterSource;
 }
 
 interface ResetStatus {
@@ -160,10 +163,14 @@ const PosterResetModal: React.FC<PosterResetModalProps> = ({
             <p className="text-sm text-gray-300">
               {intl.formatMessage(messages.confirmDescription, {
                 libraryName,
-                posterSource:
-                  posterSource === 'tmdb'
-                    ? intl.formatMessage(messages.tmdbSource)
-                    : intl.formatMessage(messages.plexSource),
+                posterSource: intl.formatMessage(
+                  {
+                    tmdb: messages.tmdbSource,
+                    plex: messages.plexSource,
+                    local: messages.localSource,
+                    mediux: messages.mediuxSource,
+                  }[posterSource]
+                ),
               })}
             </p>
 

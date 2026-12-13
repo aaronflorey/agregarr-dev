@@ -41,7 +41,7 @@ router.put('/', isAuthenticated(), async (req, res) => {
     currentOverlays.defaultPosterSource ??
     'tmdb';
 
-  if (!['tmdb', 'plex', 'local'].includes(defaultPosterSource)) {
+  if (!['tmdb', 'plex', 'local', 'mediux'].includes(defaultPosterSource)) {
     return res.status(400).json({ error: 'Invalid poster source' });
   }
 

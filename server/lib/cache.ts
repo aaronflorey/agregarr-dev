@@ -26,7 +26,8 @@ export type AvailableCacheIds =
   | 'networks-list'
   | 'originals-list'
   | 'anilist-list'
-  | 'myanimelist-list';
+  | 'myanimelist-list'
+  | 'mediux';
 
 const DEFAULT_TTL = 300;
 const DEFAULT_CHECK_PERIOD = 120;
@@ -167,6 +168,10 @@ class CacheManager {
     'myanimelist-list': new Cache('myanimelist-list', 'MyAnimeList Lists', {
       stdTtl: 86400 * 7, // 7 day cache
       checkPeriod: 60 * 60,
+    }),
+    mediux: new Cache('mediux', 'MediUX API', {
+      stdTtl: 21600,
+      checkPeriod: 60 * 30,
     }),
   };
 

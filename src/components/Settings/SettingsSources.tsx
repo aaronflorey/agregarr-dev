@@ -4,6 +4,7 @@ import Button from '@app/components/Common/Button';
 import Modal from '@app/components/Common/Modal';
 import PageTitle from '@app/components/Common/PageTitle';
 import SensitiveInput from '@app/components/Common/SensitiveInput';
+import MediuxSettingsForm from '@app/components/Settings/MediuxSettingsForm';
 import TracearrSettingsForm from '@app/components/Settings/TracearrSettingsForm';
 import globalMessages from '@app/i18n/globalMessages';
 import {
@@ -1612,6 +1613,8 @@ const SettingsSources = ({ onComplete }: SettingsSourcesProps) => {
       </Formik>
 
       <TracearrSettingsForm />
+
+      <MediuxSettingsForm />
 
       {/* MyAnimeList Settings */}
       <div className="section">

@@ -34,8 +34,9 @@ import {
   toImageLanguage,
 } from '@server/lib/collections/utils/franchisePoster';
 import { RandomListManager } from '@server/lib/collections/utils/RandomListManager';
+import { findMediuxPosterUrl } from '@server/lib/mediuxPosters';
 import type { CollectionConfig } from '@server/lib/settings';
-import { getTmdbLanguage } from '@server/lib/settings';
+import { getSettings, getTmdbLanguage } from '@server/lib/settings';
 import logger from '@server/logger';
 
 // Same vote floors as TMDB's own Top Rated lists
@@ -2173,6 +2174,31 @@ export class TmdbCollectionSync extends BaseCollectionSync<'tmdb'> {
   }
 
   /**
+   * Returns the MediUX collection poster URL, undefined when MediUX has none,
+   * or null when the lookup failed and the current poster should be left alone.
+   */
+  private async resolveMediuxFranchisePosterUrl(
+    franchiseData: TmdbFranchiseSourceData
+  ): Promise<string | undefined | null> {
+    try {
+      return await findMediuxPosterUrl(
+        { kind: 'collection', tmdbId: franchiseData.franchiseId },
+        getSettings().mediux
+      );
+    } catch (error) {
+      logger.warn(
+        `MediUX poster lookup failed for ${franchiseData.franchiseName}, keeping the current poster`,
+        {
+          label: 'TMDB Franchise',
+          franchiseId: franchiseData.franchiseId,
+          error: error instanceof Error ? error.message : String(error),
+        }
+      );
+      return null;
+    }
+  }
+
+  /**
    * Process a single franchise collection
    */
   private async processSingleFranchise(
@@ -2340,14 +2366,30 @@ export class TmdbCollectionSync extends BaseCollectionSync<'tmdb'> {
       this.source
     );
 
+    const mediuxPosterUrl = config.useMediuxFranchisePoster
+      ? await this.resolveMediuxFranchisePosterUrl(franchiseData)
+      : undefined;
+    // A failed MediUX lookup must not replace a MediUX poster applied by an earlier sync
+    const keepCurrentPoster = mediuxPosterUrl === null;
+
     const franchisePosterPath = config.useTmdbFranchisePoster
       ? await this.resolveFranchisePosterPath(franchiseData, config.libraryId)
       : franchiseData.franchisePosterPath;
 
-    // Check if we should skip auto-poster generation
-    // Only skip if useTmdbFranchisePoster is enabled AND the poster is actually available
-    const shouldSkipAutoPoster =
-      config.useTmdbFranchisePoster && !!franchisePosterPath;
+    // Source posters in priority order: MediUX, then TMDB
+    const sourcePosters: { source: string; url: string }[] = [];
+    if (mediuxPosterUrl) {
+      sourcePosters.push({ source: 'MediUX', url: mediuxPosterUrl });
+    }
+    if (config.useTmdbFranchisePoster && franchisePosterPath) {
+      sourcePosters.push({
+        source: 'TMDB',
+        url: `https://image.tmdb.org/t/p/original${franchisePosterPath}`,
+      });
+    }
+
+    // Skip auto-poster generation when a source poster is available (or the current one is kept)
+    const shouldSkipAutoPoster = keepCurrentPoster || sourcePosters.length > 0;
 
     const configForProcessing = shouldSkipAutoPoster
       ? { ...config, autoPoster: false }
@@ -2395,49 +2437,51 @@ export class TmdbCollectionSync extends BaseCollectionSync<'tmdb'> {
         }
       }
 
-      // Try to use TMDB franchise poster if enabled
-      if (config.useTmdbFranchisePoster) {
-        let tmdbPosterSuccess = false;
+      // Upload the first available source poster, falling back to auto-poster
+      if (
+        !keepCurrentPoster &&
+        (config.useMediuxFranchisePoster || config.useTmdbFranchisePoster)
+      ) {
+        let sourcePosterUploaded = false;
+        const posterManager = plexClient['posterManager'];
 
-        if (franchisePosterPath) {
+        for (const { source, url } of sourcePosters) {
           try {
-            const tmdbPosterUrl = `https://image.tmdb.org/t/p/original${franchisePosterPath}`;
-            const posterManager = plexClient['posterManager'];
-
             logger.debug(
-              `Uploading TMDB franchise poster for ${collectionName}`,
+              `Uploading ${source} franchise poster for ${collectionName}`,
               {
                 label: 'TMDB Franchise',
-                tmdbPosterUrl,
+                posterUrl: url,
                 collectionRatingKey,
               }
             );
 
-            await posterManager.uploadPosterFromUrl(
-              collectionRatingKey,
-              tmdbPosterUrl
-            );
+            await posterManager.uploadPosterFromUrl(collectionRatingKey, url);
             await posterManager.lockPoster(collectionRatingKey);
 
             logger.info(
-              `Successfully uploaded TMDB franchise poster for ${collectionName}`,
+              `Successfully uploaded ${source} franchise poster for ${collectionName}`,
               {
                 label: 'TMDB Franchise',
               }
             );
-            tmdbPosterSuccess = true;
+            sourcePosterUploaded = true;
+            break;
           } catch (error) {
             logger.error(
-              `Error uploading TMDB franchise poster for ${collectionName}, will fallback to auto-poster`,
+              `Error uploading ${source} franchise poster for ${collectionName}`,
               {
                 label: 'TMDB Franchise',
+                posterUrl: url,
                 error: error instanceof Error ? error.message : String(error),
               }
             );
           }
-        } else {
+        }
+
+        if (!sourcePosters.length) {
           logger.warn(
-            `No TMDB franchise poster available for ${collectionName}, will fallback to auto-poster`,
+            `No franchise poster available for ${collectionName}, will fallback to auto-poster`,
             {
               label: 'TMDB Franchise',
               franchiseId: franchiseData.franchiseId,
@@ -2445,8 +2489,8 @@ export class TmdbCollectionSync extends BaseCollectionSync<'tmdb'> {
           );
         }
 
-        // Fallback to auto-poster if TMDB poster failed or unavailable
-        if (!tmdbPosterSuccess) {
+        // Fallback to auto-poster if every source poster failed or none was available
+        if (!sourcePosterUploaded) {
           try {
             await this.generateAutoPoster(
               collectionName,
@@ -2467,7 +2511,7 @@ export class TmdbCollectionSync extends BaseCollectionSync<'tmdb'> {
           }
         }
       }
-      // Use auto-poster by default if useTmdbFranchisePoster is not enabled
+      // Use auto-poster by default if no source poster option is enabled
       // (This is already handled by createOrUpdateCollectionStandardized based on autoPoster config)
     }
 

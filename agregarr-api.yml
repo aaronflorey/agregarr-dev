@@ -525,6 +525,10 @@ components:
           type: boolean
           description: 'Use TMDB franchise poster instead of auto-generated poster (only for TMDB auto_franchise collections)'
           example: false
+        useMediuxFranchisePoster:
+          type: boolean
+          description: 'Use a MediUX collection poster, chosen by the MediUX settings, before the TMDB franchise poster or auto-generated poster (only for TMDB auto_franchise collections)'
+          example: false
           nullable: true
         hideIndividualItems:
           type: boolean
@@ -1319,6 +1323,10 @@ components:
         useTmdbFranchisePoster:
           type: boolean
           description: 'Use TMDB franchise poster instead of auto-generated poster (only for TMDB auto_franchise collections)'
+          example: false
+        useMediuxFranchisePoster:
+          type: boolean
+          description: 'Use a MediUX collection poster, chosen by the MediUX settings, before the TMDB franchise poster or auto-generated poster (only for TMDB auto_franchise collections)'
           example: false
           nullable: true
         hideIndividualItems:
@@ -2269,6 +2277,10 @@ components:
         useTmdbFranchisePoster:
           type: boolean
           description: 'Use TMDB franchise poster instead of auto-generated poster (only for TMDB auto_franchise collections)'
+          example: false
+        useMediuxFranchisePoster:
+          type: boolean
+          description: 'Use a MediUX collection poster, chosen by the MediUX settings, before the TMDB franchise poster or auto-generated poster (only for TMDB auto_franchise collections)'
           example: false
           nullable: true
         hideIndividualItems:
@@ -4564,6 +4576,36 @@ components:
         externalUrl:
           type: string
           nullable: true
+    MediuxSettings:
+      type: object
+      properties:
+        preferredUsers:
+          type: array
+          description: 'MediUX creator usernames (or profile URLs) in priority order'
+          items:
+            type: string
+            example: 'willtong93'
+        excludedUsers:
+          type: array
+          description: 'MediUX creator usernames (or profile URLs) whose sets are never chosen unless pinned'
+          items:
+            type: string
+        pinnedSets:
+          type: array
+          description: 'MediUX sets and boxsets in priority order, preferred over every creator'
+          items:
+            type: object
+            required:
+              - type
+              - id
+            properties:
+              type:
+                type: string
+                enum: [set, boxset]
+              id:
+                type: integer
+                minimum: 1
+                example: 53526
     TracearrSettings:
       type: object
       properties:
@@ -10858,6 +10900,39 @@ paths:
           description: 'Tautulli API not found at specified URL'
         '500':
           description: 'Connection test failed - Server error or network issue'
+  /settings/mediux:
+    get:
+      summary: Get MediUX settings
+      description: Retrieves the MediUX poster selection settings.
+      tags:
+        - settings-integrations
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediuxSettings'
+    post:
+      summary: Update MediUX settings
+      description: Replaces the MediUX poster selection settings. Usernames are stored as lowercase slugs.
+      tags:
+        - settings-integrations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediuxSettings'
+      responses:
+        '200':
+          description: 'Values were successfully updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediuxSettings'
+        '400':
+          description: 'A username is not a valid MediUX username'
   /settings/tracearr:
     get:
       summary: Get Tracearr settings
@@ -17207,7 +17282,7 @@ paths:
                 properties:
                   defaultPosterSource:
                     type: string
-                    enum: [tmdb, plex, local]
+                    enum: [tmdb, plex, local, mediux]
                     description: Default poster source for overlays
                     example: 'tmdb'
                   initialSetupComplete:
@@ -17242,7 +17317,7 @@ paths:
               properties:
                 defaultPosterSource:
                   type: string
-                  enum: [tmdb, plex, local]
+                  enum: [tmdb, plex, local, mediux]
                   description: Default poster source for overlays
                   example: 'tmdb'
                 jpegQuality:
@@ -17265,7 +17340,7 @@ paths:
                 properties:
                   defaultPosterSource:
                     type: string
-                    enum: [tmdb, plex, local]
+                    enum: [tmdb, plex, local, mediux]
                   initialSetupComplete:
                     type: boolean
                   posterizarrIntegrationEnabled:

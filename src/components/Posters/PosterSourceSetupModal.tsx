@@ -2,6 +2,7 @@ import Button from '@app/components/Common/Button';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import Modal from '@app/components/Common/Modal';
 import { CheckCircleIcon } from '@heroicons/react/24/solid';
+import type { BasePosterSource } from '@server/lib/settings';
 import { useEffect, useState } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 import { useToasts } from 'react-toast-notifications';
@@ -20,6 +21,9 @@ const messages = defineMessages({
   tmdbOption: 'TMDB Posters',
   tmdbDescription:
     'Grabs the most popular poster from TMDB every run, language option can be selected in Settings -> General',
+  mediuxOption: 'MediUX Posters',
+  mediuxDescription:
+    'Uses community poster sets from MediUX, chosen by the creator and set priorities in Settings → Sources. Falls back to TMDB when MediUX has no poster for an item.',
   plexOption: 'Plex Posters',
   plexDescription:
     'Plex posters will be downloaded and used as the base poster for future overlay runs. If you want to change the base poster used, just update it in Plex and Agregarr will detect the change on the next run and download the new poster and use it going forward.',
@@ -74,7 +78,7 @@ interface PosterSourceSetupModalProps {
   onClose: () => void;
   onComplete: () => void;
   isInitialSetup?: boolean; // True if this is first-time setup, false if changing settings later
-  currentPosterSource?: 'tmdb' | 'plex' | 'local'; // Current saved poster source
+  currentPosterSource?: BasePosterSource; // Current saved poster source
   currentJpegQuality?: number;
   currentPosterizarrIntegrationEnabled?: boolean;
 }
@@ -117,9 +121,8 @@ const PosterSourceSetupModal: React.FC<PosterSourceSetupModalProps> = ({
   const intl = useIntl();
   const { addToast } = useToasts();
 
-  const [selectedSource, setSelectedSource] = useState<
-    'tmdb' | 'plex' | 'local'
-  >(currentPosterSource);
+  const [selectedSource, setSelectedSource] =
+    useState<BasePosterSource>(currentPosterSource);
   const [jpegQuality, setJpegQuality] = useState(currentJpegQuality);
   const [posterizarrIntegrationEnabled, setPosterizarrIntegrationEnabled] =
     useState(currentPosterizarrIntegrationEnabled);
@@ -634,6 +637,46 @@ const PosterSourceSetupModal: React.FC<PosterSourceSetupModalProps> = ({
                 </div>
               </div>
               {currentPosterSource === 'tmdb' && (
+                <CheckCircleIcon className="h-6 w-6 flex-shrink-0 text-green-500" />
+              )}
+            </div>
+          </div>
+
+          {/* MediUX Option */}
+          <div
+            className={`cursor-pointer rounded-lg border-2 p-4 transition ${
+              selectedSource === 'mediux'
+                ? 'border-indigo-500 bg-indigo-500 bg-opacity-10'
+                : 'border-gray-600 hover:border-gray-500'
+            }`}
+            onClick={() => setSelectedSource('mediux')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSelectedSource('mediux');
+              }
+            }}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex items-start">
+                <input
+                  type="radio"
+                  checked={selectedSource === 'mediux'}
+                  onChange={() => setSelectedSource('mediux')}
+                  className="mt-1"
+                />
+                <div className="ml-3">
+                  <div className="font-medium text-white">
+                    {intl.formatMessage(messages.mediuxOption)}
+                  </div>
+                  <div className="mt-1 text-sm text-gray-400">
+                    {intl.formatMessage(messages.mediuxDescription)}
+                  </div>
+                </div>
+              </div>
+              {currentPosterSource === 'mediux' && (
                 <CheckCircleIcon className="h-6 w-6 flex-shrink-0 text-green-500" />
               )}
             </div>
